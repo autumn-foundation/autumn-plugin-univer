@@ -9,6 +9,8 @@ env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
 
+# Each step runs one `cargo xtask` task. `cargo xtask list` shows the
+# commands, and `cargo xtask ci` runs the same gates locally.
 jobs:
   fmt:
     runs-on: ubuntu-latest
@@ -17,7 +19,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.99.0
         with:
           components: rustfmt
-      - run: cargo fmt --all -- --check
+      - run: cargo xtask fmt
 
   clippy:
     needs: fmt
@@ -28,8 +30,9 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo clippy --all-targets --all-features -- -D warnings
+      - run: cargo xtask clippy
+      - name: The xtask crate and the CI guards
+        run: cargo xtask self-check
 
   test:
     needs: clippy
@@ -38,14 +41,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test
-      - run: cargo test --lib --features all-locales,hyphenation
-      - run: cargo test --doc --features all-locales,hyphenation
+      - run: cargo xtask test
       # Feature unification can turn this on in a host app.
-      - run: cargo test --lib --features serde_json/arbitrary_precision
-      - run: cargo doc --no-deps --all-features
-        env:
-          RUSTDOCFLAGS: -D warnings
+      - run: cargo xtask doc
 
   system:
     needs: clippy
@@ -55,8 +53,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: Swatinem/rust-cache@v2
       # ubuntu-latest ships Google Chrome; autumn_web::system_test finds it on PATH.
-      - run: cargo test --features system-tests --test system
-      - run: cargo test --features system-tests,all-locales --test system
+      - run: cargo xtask system
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -73,22 +70,19 @@ jobs:
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@cargo-llvm-cov
-      - run: cargo llvm-cov --lib --features all-locales,hyphenation --fail-under-lines 90
+      - run: cargo xtask coverage
 
   vendor:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.99.0"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --input-type=module --check < assets/init.js
-      - run: npm ci --ignore-scripts
-        working-directory: vendor
-      - run: npm run build
-        working-directory: vendor
-      - name: Committed bundle matches the lockfile
-        run: git diff --exit-code -- assets src/bundle_files.rs
+      - run: cargo xtask vendor-check
 
   msrv:
     needs: fmt
@@ -97,7 +91,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.97.0
       - uses: Swatinem/rust-cache@v2
-      - run: cargo +1.97.0 check --lib
+      - run: cargo xtask msrv
         env:
           RUSTFLAGS: ""
 
@@ -108,4 +102,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.99.0
       - uses: Swatinem/rust-cache@v2
-      - run: cargo package
+      - run: cargo xtask package

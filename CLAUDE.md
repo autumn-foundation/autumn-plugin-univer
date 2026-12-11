@@ -22,12 +22,15 @@ Autumn (autumn-web 0.11) plugin that serves Univer 1.0 spreadsheets.
 
 ## Commands
 
+CI runs each gate through `cargo xtask <task>` (`xtask/src/repo.rs`). `cargo xtask list` shows the commands. `cargo xtask ci` runs all CI tasks in order. A new CI step is a task plus one `run: cargo xtask <task>` line. Do not put logic in the YAML.
+
 ```sh
-cargo fmt && cargo clippy --all-targets --all-features -- -D warnings
-cargo test
-cargo test --features system-tests --test system
-cargo llvm-cov --lib --features all-locales,hyphenation
-(cd vendor && npm ci --ignore-scripts && npm run build)   # after npm pin changes
+cargo fmt && cargo xtask clippy
+cargo xtask test
+cargo xtask system
+cargo xtask coverage
+cargo xtask vendor-check   # after npm pin changes: rebuilds the bundle and fails on a diff
+cargo xtask ci             # each CI gate, in order
 ```
 
 ## Rules
