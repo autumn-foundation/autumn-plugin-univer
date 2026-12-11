@@ -248,15 +248,16 @@ cargo test --all-features
 cargo test --features system-tests --test system
 ```
 
-Then set `UNIVER_VERSION` in `src/assets.rs`. CI runs `npm ci && npm run
-build` and fails if the output differs from the commit.
+Then set `UNIVER_VERSION` in `src/assets.rs`. CI runs `cargo xtask
+vendor-check`. It runs `npm ci && npm run build` and fails if the output
+differs from the commit.
 
 ## Tests
 
 ```sh
-cargo test                                             # unit, integration, doc
-cargo test --features system-tests --test system       # Chromium
-cargo test --features system-tests,all-locales --test system
+cargo xtask test     # unit, integration, doc, each feature set
+cargo xtask system   # Chromium, without and with each locale
+cargo xtask ci       # each CI gate, in order
 ```
 
 The system tests use a real Chromium, the default Autumn CSP and CSRF.
