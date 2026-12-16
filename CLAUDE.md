@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Autumn (autumn-web 0.11) plugin that serves Univer 1.0 spreadsheets.
+Autumn (autumn-web 0.12) plugin that serves Univer 1.0 spreadsheets.
 
 ## Layout
 
